@@ -50,6 +50,7 @@ enable_testing()
 
 add_executable(matchbook_test
     test/sanity_test.cpp
+    test/types_test.cpp
 )
 target_link_libraries(matchbook_test PRIVATE matchbook_lib GTest::gtest_main)
 
