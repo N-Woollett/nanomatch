@@ -2,6 +2,7 @@
 
 #include <compare>
 #include <cstdint>
+#include <functional>
 #include <type_traits>
 
 namespace matchbook {
@@ -53,7 +54,6 @@ struct OrderId {
     constexpr explicit OrderId(uint64_t v) : value{v} {}
 
     constexpr bool operator==(const OrderId&) const = default;
-    constexpr bool operator!=(const OrderId&) const = default;
 };
 
 // Monotonic OrderId generator
@@ -105,3 +105,8 @@ static_assert(alignof(Order) == 64, "Order must be cache-line aligned!");
 static_assert(std::is_trivially_copyable_v<Order>, "Order must be trivially copyable!");
 
 }  // namespace matchbook
+
+template <>
+struct std::hash<matchbook::OrderId> {
+    std::size_t operator()(const matchbook::OrderId& id) const noexcept { return std::hash<uint64_t>{}(id.value); }
+};

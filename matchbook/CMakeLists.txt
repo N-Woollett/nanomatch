@@ -51,6 +51,10 @@ enable_testing()
 add_executable(matchbook_test
     test/sanity_test.cpp
     test/types_test.cpp
+    test/pool_test.cpp
+    test/price_level_test.cpp
+    test/order_book_test.cpp
+    test/matching_engine_test.cpp
 )
 target_link_libraries(matchbook_test PRIVATE matchbook_lib GTest::gtest_main)
 
