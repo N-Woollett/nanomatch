@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <cstddef>
 #include <cstdlib>
 #include <new>
@@ -40,6 +41,10 @@ class ObjectPool {
     }
 
     void deallocate(T* ptr) noexcept {
+        assert(ptr && "deallocate called with nullptr");
+        assert(reinterpret_cast<char*>(ptr) >= storage_ &&
+               reinterpret_cast<char*>(ptr) < storage_ + Capacity * sizeof(T) &&
+               "pointer not from this pool");
         ptr->~T();
         *reinterpret_cast<void**>(ptr) = free_head_;
         free_head_ = ptr;

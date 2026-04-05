@@ -3,6 +3,7 @@
 #include <matchbook/price_level.hpp>
 #include <matchbook/types.hpp>
 
+#include <cassert>
 #include <map>
 #include <optional>
 #include <unordered_map>
@@ -95,6 +96,7 @@ class OrderBook {
     template <typename Map>
     static void remove_from_levels(Map& levels, Order* order) {
         auto it = levels.find(order->price);
+        assert(it != levels.end() && "order price level missing from book");
         it->second.remove(order);
         if (it->second.is_empty()) levels.erase(it);
     }
