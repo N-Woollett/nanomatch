@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cassert>
+#include <climits>
 #include <compare>
 #include <cstdint>
 #include <functional>
@@ -16,7 +18,9 @@ struct Price {
     constexpr explicit Price(int32_t t) : ticks{t} {}
 
     static Price from_double(double p, int64_t tick_size) {
-        return Price{static_cast<int32_t>(p * tick_size)};
+        double raw = p * tick_size;
+        assert(raw >= INT32_MIN && raw <= INT32_MAX && "price overflow in from_double");
+        return Price{static_cast<int32_t>(raw)};
     }
 
     constexpr auto operator<=>(const Price&) const = default;
@@ -35,17 +39,25 @@ struct Quantity {
     constexpr auto operator<=>(const Quantity&) const = default;
     constexpr bool operator==(const Quantity&) const = default;
 
+    constexpr bool is_zero() const { return value == 0; }
+
     constexpr Quantity operator+(const Quantity& rhs) const { return Quantity{value + rhs.value}; }
-    constexpr Quantity operator-(const Quantity& rhs) const { return Quantity{value - rhs.value}; }
+    constexpr Quantity operator-(const Quantity& rhs) const {
+        assert(value >= rhs.value && "quantity underflow");
+        return Quantity{value - rhs.value};
+    }
     constexpr Quantity& operator+=(const Quantity& rhs) {
         value += rhs.value;
         return *this;
     }
     constexpr Quantity& operator-=(const Quantity& rhs) {
+        assert(value >= rhs.value && "quantity underflow");
         value -= rhs.value;
         return *this;
     }
 };
+
+constexpr Quantity min(Quantity a, Quantity b) { return a < b ? a : b; }
 
 struct OrderId {
     uint64_t value{};
@@ -86,7 +98,7 @@ struct alignas(64) Order {
     Price price;                // 4 bytes
     Quantity remaining_qty;     // 4 bytes
     Side side;                  // 1 byte
-    uint8_t pad_[3]{};          // 3 bytes padding
+    uint8_t pad[3]{};           // 3 bytes padding
     Order* prev{};              // 8 bytes (intrusive list)
     Order* next{};              // 8 bytes (intrusive list)
 

@@ -106,7 +106,27 @@ TEST_F(MatchingEngineTest, NoMatch) {
     EXPECT_EQ(engine.book().get_best_ask(), Price{52});
 }
 
-// T1.6.7: Self-consistency — 10,000 random orders, verify_integrity() after each
+// T1.6.7a: Cancel order — returns true on success, false on unknown ID
+TEST_F(MatchingEngineTest, CancelOrder) {
+    engine.submit_order(Side::Ask, Price{50}, Quantity{100});
+    // Order ID 1 should exist
+    EXPECT_TRUE(engine.cancel_order(OrderId{1}));
+    EXPECT_TRUE(engine.book().is_empty());
+    // Cancelling again should return false
+    EXPECT_FALSE(engine.cancel_order(OrderId{1}));
+    // Unknown ID should return false
+    EXPECT_FALSE(engine.cancel_order(OrderId{999}));
+}
+
+// T1.6.7b: Zero-quantity order rejected — no pool slot consumed, no book entry
+TEST_F(MatchingEngineTest, ZeroQuantityRejected) {
+    auto& trades = engine.submit_order(Side::Bid, Price{50}, Quantity{0});
+    EXPECT_TRUE(trades.empty());
+    EXPECT_TRUE(engine.book().is_empty());
+    EXPECT_EQ(engine.book().order_count(), 0u);
+}
+
+// T1.6.8: Self-consistency — 10,000 random orders, verify_integrity() after each
 TEST_F(MatchingEngineTest, SelfConsistency) {
     MatchingEngine<32768> eng;
     std::mt19937 rng{42};
